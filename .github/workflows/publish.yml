@@ -16,6 +16,9 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+      # npm 11.5+ publishes through Trusted Publishing (OIDC, no token) once it is set up for the
+      # package on npmjs.com; until then it falls back to NPM_TOKEN.
+      - run: npm install -g npm@latest
       - run: npm publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
