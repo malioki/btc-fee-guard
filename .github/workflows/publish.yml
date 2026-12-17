@@ -1,8 +1,10 @@
 name: Publish to npm
-# Push a tag like v0.1.0. Needs the repository secret NPM_TOKEN (npm → Access Tokens → Granular, publish).
+# Push a tag like v0.1.0, or run it by hand (Actions → Publish to npm → Run workflow): it publishes
+# the version in package.json. Needs the repository secret NPM_TOKEN (npm → Access Tokens → Granular, publish).
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 permissions: {contents: read, id-token: write}
 jobs:
   publish:
