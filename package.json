@@ -1,0 +1,56 @@
+{
+  "name": "btc-fee-guard",
+  "version": "0.1.0",
+  "description": "Pre-broadcast safety checks for Bitcoin transactions: absurd fees, forgotten change, and outputs anyone can spend (malformed Taproot, unknown witness versions).",
+  "keywords": [
+    "bitcoin",
+    "psbt",
+    "bitcoinjs",
+    "fee",
+    "taproot",
+    "bech32m",
+    "wallet",
+    "safety",
+    "validation"
+  ],
+  "license": "MIT",
+  "author": "All About It (https://all-about-it.net)",
+  "homepage": "https://all-about-it.net/btc-fee-guard/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/malioki/btc-fee-guard.git"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.test.json && node --test \"build-test/test/*.test.js\"",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "dependencies": {
+    "@noble/hashes": "^2.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "bitcoinjs-lib": "^7.0.5",
+    "ecpair": "^3.0.2",
+    "tiny-secp256k1": "^2.2.5",
+    "typescript": "^5.9.0"
+  }
+}
