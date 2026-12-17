@@ -5,6 +5,11 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      stage:
+        description: 'Stage for approval on npmjs.com (Staged Packages) instead of publishing directly'
+        type: boolean
+        default: true
 permissions: {contents: read, id-token: write}
 jobs:
   publish:
@@ -19,6 +24,13 @@ jobs:
       # npm 11.5+ publishes through Trusted Publishing (OIDC, no token) once it is set up for the
       # package on npmjs.com; until then it falls back to NPM_TOKEN.
       - run: npm install -g npm@latest
-      - run: npm publish --provenance --access public
+      - name: Stage for approval (approve on npmjs.com → Staged Packages, with your 2FA)
+        if: github.event_name == 'workflow_dispatch' && inputs.stage
+        run: npm stage publish --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Publish directly (Trusted Publishing, or a token allowed to publish)
+        if: github.event_name != 'workflow_dispatch' || !inputs.stage
+        run: npm publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
