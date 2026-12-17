@@ -1,6 +1,6 @@
 {
   "name": "btc-fee-guard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Pre-broadcast safety checks for Bitcoin transactions: absurd fees, forgotten change, and outputs anyone can spend (malformed Taproot, unknown witness versions).",
   "keywords": [
     "bitcoin",

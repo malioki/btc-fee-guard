@@ -19,6 +19,9 @@ without depending on it.
 npm install btc-fee-guard
 ```
 
+Releases are built by GitHub Actions and published through npm Trusted Publishing, then approved
+by a maintainer with 2FA before they go public. No long-lived npm token exists for this package.
+
 ## With bitcoinjs-lib
 
 ```ts

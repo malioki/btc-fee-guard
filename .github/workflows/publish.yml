@@ -1,15 +1,9 @@
 name: Publish to npm
-# Push a tag like v0.1.0, or run it by hand (Actions → Publish to npm → Run workflow): it publishes
-# the version in package.json. Needs the repository secret NPM_TOKEN (npm → Access Tokens → Granular, publish).
+# Run it by hand: Actions → Publish to npm → Run workflow. It stages the version in package.json
+# through Trusted Publishing (OIDC, no token). The version goes public only after a maintainer
+# approves it on npmjs.com → Staged Packages with 2FA.
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
-    inputs:
-      stage:
-        description: 'Stage for approval on npmjs.com (Staged Packages) instead of publishing directly'
-        type: boolean
-        default: true
 permissions: {contents: read, id-token: write}
 jobs:
   publish:
@@ -21,16 +15,6 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
-      # npm 11.5+ publishes through Trusted Publishing (OIDC, no token) once it is set up for the
-      # package on npmjs.com; until then it falls back to NPM_TOKEN.
-      - run: npm install -g npm@latest
-      - name: Stage for approval (approve on npmjs.com → Staged Packages, with your 2FA)
-        if: github.event_name == 'workflow_dispatch' && inputs.stage
+      - run: npm install -g npm@latest   # Trusted Publishing and staging need npm 11.15+
+      - name: Stage for approval (npmjs.com → Staged Packages)
         run: npm stage publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-      - name: Publish directly (Trusted Publishing, or a token allowed to publish)
-        if: github.event_name != 'workflow_dispatch' || !inputs.stage
-        run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
