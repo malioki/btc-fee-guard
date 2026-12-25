@@ -1,7 +1,8 @@
 # btc-fee-guard
 
-Pre-broadcast safety checks for Bitcoin transactions. Run them right before you sign, and the
-mistakes that hand money to a miner throw instead of confirming.
+Prevent excessive Bitcoin fees in Node.js. `btc-fee-guard` runs a max fee check on a PSBT or a
+[bitcoinjs-lib](https://github.com/bitcoinjs/bitcoinjs-lib) transaction right before you sign, so
+the mistakes that hand money to a miner throw instead of confirming.
 
 - **Outputs anyone can spend.** A `bc1p…` address with a 20-byte program instead of 32 is not
   Taproot: consensus leaves it without any spending condition. In December 2026 a holder sent
@@ -12,8 +13,7 @@ mistakes that hand money to a miner throw instead of confirming.
   confused with BTC. Paxos once paid 19.8 BTC to move about $2,000.
 
 Zero configuration, one small dependency (`@noble/hashes`), works in Node and the browser,
-and reads [bitcoinjs-lib](https://github.com/bitcoinjs/bitcoinjs-lib) `Psbt` objects (v6 and v7)
-without depending on it.
+and reads bitcoinjs-lib `Psbt` objects (v6 and v7) without depending on it.
 
 ```sh
 npm install btc-fee-guard
@@ -29,6 +29,33 @@ import { assertSafePsbt } from 'btc-fee-guard';
 
 assertSafePsbt(psbt, { changeAddresses: [myChangeAddress] }); // throws FeeGuardError
 psbt.signAllInputs(keyPair);
+```
+
+### How it complements `setMaximumFeeRate()`
+
+bitcoinjs-lib already has a fee check, and you should keep it on. `psbt.extractTransaction()` throws
+when the fee rate reaches the maximum: 5,000 sat/vB by default, or the value you pass to
+`psbt.setMaximumFeeRate()`. That is a limit on the *rate*, checked after signing, and
+`extractTransaction(true)` skips it. `btc-fee-guard` covers what a rate limit cannot see:
+
+| | bitcoinjs-lib | btc-fee-guard |
+|---|---|---|
+| When it runs | `extractTransaction()`, after finalizing | Any time the input values are known, including before signing |
+| Fee rate | Yes, 5,000 sat/vB by default | Yes, 1,000 sat/vB by default, only if you pass `vsize` |
+| Total fee in BTC | No | Yes, 0.01 BTC by default |
+| Fee as a share of the payment | No | Yes, 5% by default |
+| Hint about missing change | No | Yes, as a warning when a fee rule fails |
+| Output scripts anyone can spend | No | Yes |
+
+Example: 100 inputs, a forgotten change output and a 0.3 BTC fee come to about 4,400 sat/vB. The
+default bitcoinjs-lib limit lets it through; the total-fee rule here does not. Use both:
+
+```ts
+psbt.setMaximumFeeRate(500);                                  // sat/vB, checked on extract
+assertSafePsbt(psbt, { changeAddresses: [myChangeAddress] }); // total fee, share, outputs
+psbt.signAllInputs(keyPair);
+psbt.finalizeAllInputs();
+const tx = psbt.extractTransaction();
 ```
 
 ## With anything else

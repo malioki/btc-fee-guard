@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as bitcoin from 'bitcoinjs-lib';
 import * as ecc from 'tiny-secp256k1';
+import { ECPairFactory } from 'ecpair';
 import {
   assertSafePsbt, assertSafeTransaction, checkAddress, checkPsbt, checkScript, checkTransaction,
   decodeSegwit, FeeGuardError, outputValueFromRawTx,
@@ -165,4 +166,40 @@ test('psbt: nonWitnessUtxo value is read from the previous transaction', () => {
   psbt.addInput({ hash: prev.getHash(), index: 1, nonWitnessUtxo: prev.toBuffer() });
   psbt.addOutput({ address: TAPROOT, value: 770_000n });
   assert.equal(checkPsbt(psbt).fee, 7_000);
+});
+
+// Backs the README section on setMaximumFeeRate(): if bitcoinjs-lib changes its check, this fails.
+test('psbt: catches what the default bitcoinjs-lib fee-rate limit lets through', () => {
+  const keyPair = ECPairFactory(ecc).fromPrivateKey(bytes(32));
+  const own = bitcoin.payments.p2wpkh({ pubkey: keyPair.publicKey }).output!;
+  const build = (inputs: number, value: bigint, script: Uint8Array, sent: bigint) => {
+    const psbt = new bitcoin.Psbt();
+    for (let i = 0; i < inputs; i++) {
+      psbt.addInput({ hash: '11'.repeat(32), index: i, witnessUtxo: { script: own, value } });
+    }
+    psbt.addOutput({ script, value: sent });
+    return psbt;
+  };
+  const extract = (psbt: bitcoin.Psbt) => {
+    psbt.signAllInputs(keyPair);
+    psbt.finalizeAllInputs();
+    return psbt.extractTransaction();
+  };
+
+  // 100 inputs of 0.01 BTC, 0.7 BTC sent, change forgotten: 0.3 BTC fee
+  const batch = build(100, 1_000_000n, own, 70_000_000n);
+  const codes = checkPsbt(batch).issues.map((i) => i.code);
+  assert.ok(codes.includes('fee_too_high') && codes.includes('missing_change'));
+  assert.doesNotThrow(() => extract(batch));
+  assert.ok(batch.getFeeRate() > 4_000 && batch.getFeeRate() < 5_000);
+
+  // Version 1 program of 20 bytes, ordinary fee
+  const unlocked = build(1, 1_005_000n, Uint8Array.from([0x51, 0x14, ...bytes(20)]), 1_000_000n);
+  assert.throws(() => assertSafePsbt(unlocked), FeeGuardError);
+  assert.doesNotThrow(() => extract(unlocked));
+
+  // setMaximumFeeRate() does its own job once it is set lower
+  const limited = build(100, 1_000_000n, own, 70_000_000n);
+  limited.setMaximumFeeRate(500);
+  assert.throws(() => extract(limited), /setMaximumFeeRate/);
 });

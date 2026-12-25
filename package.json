@@ -1,11 +1,15 @@
 {
   "name": "btc-fee-guard",
-  "version": "0.1.1",
-  "description": "Pre-broadcast safety checks for Bitcoin transactions: absurd fees, forgotten change, and outputs anyone can spend (malformed Taproot, unknown witness versions).",
+  "version": "0.1.2",
+  "description": "Prevent excessive Bitcoin fees in Node.js: max fee check for PSBT and bitcoinjs-lib transactions, plus forgotten change and outputs anyone can spend.",
   "keywords": [
     "bitcoin",
     "psbt",
     "bitcoinjs",
+    "bitcoinjs-lib",
+    "bitcoin-fee",
+    "excessive-fee",
+    "max-fee",
     "fee",
     "taproot",
     "bech32m",
